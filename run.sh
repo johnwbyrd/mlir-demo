@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Lower sum.mlir step by step to 6502 assembly, saving each stage.
+set -euo pipefail
+BIN=/home/jbyrd/git/llvm-mos/build-mlir/bin
+DIR=$(cd "$(dirname "$0")" && pwd)
+OUT=$DIR/out
+mkdir -p "$OUT"
+
+# 1. High-level cleanup and range analysis, still in scf/arith/func.
+"$BIN/mlir-opt" "$DIR/sum.mlir" \
+  --canonicalize --int-range-optimizations --canonicalize \
+  -o "$OUT/1-optimized.mlir"
+
+# 2. Structured loop -> blocks and branches (cf dialect, block arguments).
+"$BIN/mlir-opt" "$OUT/1-optimized.mlir" --convert-scf-to-cf \
+  -o "$OUT/2-cf.mlir"
+
+# 3. Everything -> the llvm dialect.
+"$BIN/mlir-opt" "$OUT/2-cf.mlir" \
+  --convert-arith-to-llvm --convert-cf-to-llvm --convert-func-to-llvm \
+  --reconcile-unrealized-casts \
+  -o "$OUT/3-llvm-dialect.mlir"
+
+# 4. llvm dialect -> real LLVM IR.
+"$BIN/mlir-translate" --mlir-to-llvmir "$OUT/3-llvm-dialect.mlir" \
+  -o "$OUT/4-sum.ll"
+
+# 5. LLVM IR -> MOS machine IR after instruction selection.
+"$BIN/llc" -mtriple=mos -mcpu=mos6502 -O2 -stop-after=finalize-isel \
+  "$OUT/4-sum.ll" -o "$OUT/5-sum-isel.mir"
+
+# 6. LLVM IR -> 6502 assembly.
+"$BIN/llc" -mtriple=mos -mcpu=mos6502 -O2 "$OUT/4-sum.ll" -o "$OUT/6-sum.s"
+
+ls -l "$OUT"
