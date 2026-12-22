@@ -4,6 +4,7 @@ set -euo pipefail
 BIN=/home/jbyrd/git/llvm-mos/build-mlir/bin
 DIR=$(cd "$(dirname "$0")" && pwd)
 OUT=$DIR/out
+rm -rf "$OUT"
 mkdir -p "$OUT"
 
 # 1. High-level cleanup and range analysis, still in scf/arith/func.
@@ -25,11 +26,16 @@ mkdir -p "$OUT"
 "$BIN/mlir-translate" --mlir-to-llvmir "$OUT/3-llvm-dialect.mlir" \
   -o "$OUT/4-sum.ll"
 
-# 5. LLVM IR -> MOS machine IR after instruction selection.
-"$BIN/llc" -mtriple=mos -mcpu=mos6502 -O2 -stop-after=finalize-isel \
-  "$OUT/4-sum.ll" -o "$OUT/5-sum-isel.mir"
+# 5. LLVM's middle-end optimizer, as clang -O2 would run it.
+"$BIN/opt" -mtriple=mos -mcpu=mos6502 -O2 -S "$OUT/4-sum.ll" \
+  -o "$OUT/5-sum-opt.ll"
 
-# 6. LLVM IR -> 6502 assembly.
-"$BIN/llc" -mtriple=mos -mcpu=mos6502 -O2 "$OUT/4-sum.ll" -o "$OUT/6-sum.s"
+# 6. Optimized LLVM IR -> MOS machine IR after instruction selection.
+"$BIN/llc" -mtriple=mos -mcpu=mos6502 -O2 -stop-after=finalize-isel \
+  "$OUT/5-sum-opt.ll" -o "$OUT/6-sum-isel.mir"
+
+# 7. Optimized LLVM IR -> 6502 assembly.
+"$BIN/llc" -mtriple=mos -mcpu=mos6502 -O2 "$OUT/5-sum-opt.ll" \
+  -o "$OUT/7-sum.s"
 
 ls -l "$OUT"
