@@ -2,6 +2,8 @@
 # Lower sum.mlir step by step to 6502 assembly, saving each stage.
 set -euo pipefail
 BIN=/home/jbyrd/git/llvm-mos/build-mlir/bin
+# build-mlir has no clang; use the one from the main build unless overridden.
+CLANG=${CLANG:-/home/jbyrd/git/llvm-mos/build/bin/clang}
 DIR=$(cd "$(dirname "$0")" && pwd)
 OUT=$DIR/out
 rm -rf "$OUT"
@@ -21,6 +23,10 @@ mkdir -p "$OUT"
   -o "$OUT/c1-emitc.mlir"
 { printf '#include <stdint.h>\n\n'
   "$BIN/mlir-translate" --mlir-to-cpp "$OUT/c1-emitc.mlir"; } > "$OUT/c2-sum.c"
+# Compile the generated C for the 6502. -ffreestanding uses clang's own
+# stdint.h instead of the host's.
+"$CLANG" --target=mos -mcpu=mos6502 -ffreestanding -O2 -S \
+  "$OUT/c2-sum.c" -o "$OUT/c3-sum.s"
 
 # 2. Structured loop -> blocks and branches (cf dialect, block arguments).
 "$BIN/mlir-opt" "$OUT/1-optimized.mlir" --convert-scf-to-cf \
