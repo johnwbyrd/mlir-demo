@@ -12,6 +12,16 @@ mkdir -p "$OUT"
   --canonicalize --int-range-optimizations --canonicalize \
   -o "$OUT/1-optimized.mlir"
 
+# C branch: the optimized MLIR -> the emitc dialect -> C source.
+# form-expressions folds single-use temporaries into C expressions. The
+# conversion adds no #include, so stdint.h is prepended for int16_t.
+"$BIN/mlir-opt" "$OUT/1-optimized.mlir" \
+  --convert-scf-to-emitc --convert-arith-to-emitc --convert-func-to-emitc \
+  --form-expressions \
+  -o "$OUT/c1-emitc.mlir"
+{ printf '#include <stdint.h>\n\n'
+  "$BIN/mlir-translate" --mlir-to-cpp "$OUT/c1-emitc.mlir"; } > "$OUT/c2-sum.c"
+
 # 2. Structured loop -> blocks and branches (cf dialect, block arguments).
 "$BIN/mlir-opt" "$OUT/1-optimized.mlir" --convert-scf-to-cf \
   -o "$OUT/2-cf.mlir"
