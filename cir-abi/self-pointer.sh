@@ -2,8 +2,8 @@
 # Build self-pointer.cpp for the host (the reference) and for the simulated
 # 6502 with classic codegen and with ClangIR, and run each.
 set -uo pipefail
-LLVM=${LLVM:-/home/jbyrd/git/llvm-mos/build/bin}
-SDK=${SDK:-/home/jbyrd/git/llvm-mos-sdk/build/install}
+LLVM=${LLVM:-$HOME/git/llvm-mos/build/bin}
+SDK=${SDK:-$HOME/git/llvm-mos-sdk/build/install}
 DIR=$(cd "$(dirname "$0")" && pwd)
 OUT=$DIR/out/self-pointer
 rm -rf "$OUT"

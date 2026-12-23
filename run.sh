@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Lower sum.mlir step by step to 6502 assembly, saving each stage.
 set -euo pipefail
-BIN=/home/jbyrd/git/llvm-mos/build-mlir/bin
+BIN=$HOME/git/llvm-mos/build-mlir/bin
 # build-mlir has no clang; use the one from the main build unless overridden.
-CLANG=${CLANG:-/home/jbyrd/git/llvm-mos/build/bin/clang}
+CLANG=${CLANG:-$HOME/git/llvm-mos/build/bin/clang}
 DIR=$(cd "$(dirname "$0")" && pwd)
 OUT=$DIR/out
 rm -rf "$OUT"

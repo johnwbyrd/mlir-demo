@@ -3,7 +3,7 @@
 # compare the function signatures, the calls, and the 6502 code.
 # Exits nonzero if anything differs.
 set -uo pipefail
-CLANG=${CLANG:-/home/jbyrd/git/llvm-mos/build/bin/clang}
+CLANG=${CLANG:-$HOME/git/llvm-mos/build/bin/clang}
 DIR=$(cd "$(dirname "$0")" && pwd)
 OUT=$DIR/out
 rm -rf "$OUT"
